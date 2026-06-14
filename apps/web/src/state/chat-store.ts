@@ -10,7 +10,8 @@ import type {
   ServerToClientEvents,
 } from '@parley/shared';
 import { api, getAccessToken } from '../lib/api';
-import { API_URL } from '../lib/config';
+import { API_URL, LOCAL_MODE } from '../lib/config';
+import { createFakeSocket } from '../lib/local/fake-socket';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -127,12 +128,15 @@ export function connect(currentUser: PublicUser): void {
   if (socket) socket.disconnect();
 
   // websocket only: no long-polling fallback, no sticky session requirement.
-  socket = io(API_URL, {
-    transports: ['websocket'],
-    auth: (cb) => cb({ token: getAccessToken() }),
-    reconnectionDelay: 1000,
-    reconnectionDelayMax: 8000,
-  });
+  // In LOCAL_MODE the socket is an in-browser fake backed by localStorage.
+  socket = LOCAL_MODE
+    ? (createFakeSocket() as unknown as AppSocket)
+    : io(API_URL, {
+        transports: ['websocket'],
+        auth: (cb) => cb({ token: getAccessToken() }),
+        reconnectionDelay: 1000,
+        reconnectionDelayMax: 8000,
+      });
 
   socket.on('connect', () => {
     state.connection = 'connected';

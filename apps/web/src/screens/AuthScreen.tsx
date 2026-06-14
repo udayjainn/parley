@@ -1,8 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { usernameSchema, passwordSchema } from '@parley/shared';
 import { useAuth } from '../state/auth';
+import { LOCAL_MODE } from '../lib/config';
 
 type Mode = 'login' | 'register';
+
+// In the browser-only demo build the seeded reviewer account is pre-filled so
+// visitors can sign in with one click. Kept empty when talking to a real backend.
+const DEMO_USERNAME = 'demo';
+const DEMO_PASSWORD = 'demo-password-1';
 
 interface FieldErrors {
   username?: string;
@@ -27,8 +33,8 @@ function validateField(name: keyof FieldErrors, value: string): string | undefin
 export function AuthScreen({ notice }: { notice?: string | null }) {
   const { login, register } = useAuth();
   const [mode, setMode] = useState<Mode>('login');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState(LOCAL_MODE ? DEMO_USERNAME : '');
+  const [password, setPassword] = useState(LOCAL_MODE ? DEMO_PASSWORD : '');
   const [displayName, setDisplayName] = useState('');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
@@ -38,6 +44,11 @@ export function AuthScreen({ notice }: { notice?: string | null }) {
     setMode(next);
     setFieldErrors({});
     setServerError(null);
+    // Pre-fill the demo account for one-click sign in; clear it for register.
+    if (LOCAL_MODE) {
+      setUsername(next === 'login' ? DEMO_USERNAME : '');
+      setPassword(next === 'login' ? DEMO_PASSWORD : '');
+    }
   }
 
   function handleBlur(name: keyof FieldErrors, value: string): void {
@@ -207,6 +218,15 @@ export function AuthScreen({ notice }: { notice?: string | null }) {
               )}
             </button>
           </form>
+
+          {LOCAL_MODE && mode === 'login' && (
+            <p className="mt-4 rounded-md border border-hairline bg-ground px-3 py-2 text-center text-[12px] leading-relaxed text-text-secondary">
+              For demo purposes the credentials are already filled in
+              (<span className="font-medium text-text-primary">demo</span> /{' '}
+              <span className="font-medium text-text-primary">demo-password-1</span>). Just click{' '}
+              <span className="font-medium text-text-primary">Sign in</span> to explore the demo.
+            </p>
+          )}
         </div>
 
         <p className="mt-4 text-center text-[12px] text-text-secondary">

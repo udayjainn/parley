@@ -8,7 +8,8 @@ import type {
   RegisterRequest,
   RoomWire,
 } from '@parley/shared';
-import { API_URL } from './config';
+import { API_URL, LOCAL_MODE } from './config';
+import { localApi, localTryRefresh, localUploadDocument } from './local/api-local';
 
 export class ApiError extends Error {
   constructor(
@@ -69,7 +70,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   return (await res.json()) as T;
 }
 
-export async function tryRefresh(): Promise<boolean> {
+async function realTryRefresh(): Promise<boolean> {
   try {
     const res = await fetch(`${API_URL}/auth/refresh`, {
       method: 'POST',
@@ -84,7 +85,9 @@ export async function tryRefresh(): Promise<boolean> {
   }
 }
 
-export const api = {
+export const tryRefresh: () => Promise<boolean> = LOCAL_MODE ? localTryRefresh : realTryRefresh;
+
+const realApi = {
   register: (body: RegisterRequest) =>
     request<AuthResponse>('/auth/register', { method: 'POST', body, auth: false }),
   login: (body: LoginRequest) =>
@@ -137,8 +140,10 @@ export const api = {
     ),
 };
 
+export const api = LOCAL_MODE ? localApi : realApi;
+
 /** Multipart upload; kept outside the JSON request helper. */
-export async function uploadDocument(roomId: string, file: File): Promise<DocumentWire> {
+async function realUploadDocument(roomId: string, file: File): Promise<DocumentWire> {
   const form = new FormData();
   form.append('file', file);
   const send = () =>
@@ -163,3 +168,7 @@ export async function uploadDocument(roomId: string, file: File): Promise<Docume
   const data = (await res.json()) as { document: DocumentWire };
   return data.document;
 }
+
+export const uploadDocument: (roomId: string, file: File) => Promise<DocumentWire> = LOCAL_MODE
+  ? localUploadDocument
+  : realUploadDocument;

@@ -26,3 +26,9 @@ coverage/
 # Editor state
 .idea/
 *.swp
+
+# Stray npm lockfile (this is a pnpm workspace; pnpm-lock.yaml is canonical)
+package-lock.json
+
+# Local-only docker compose overrides (per-machine port remaps etc.)
+docker-compose.override.yml
